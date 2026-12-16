@@ -51,9 +51,12 @@ jobs:
           token: ${{ steps.generate_token.outputs.token }}
 
       - name: Reset development branch to match main branch
+        env:
+          DEVELOPMENT_BRANCH: ${{ inputs.DEVELOPMENT_BRANCH }}
+          MAIN_BRANCH: ${{ inputs.MAIN_BRANCH }}
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git checkout ${{ inputs.DEVELOPMENT_BRANCH }}
-          git reset --hard origin/${{ inputs.MAIN_BRANCH }}
+          git checkout -B "$DEVELOPMENT_BRANCH" "origin/$DEVELOPMENT_BRANCH"
+          git reset --hard "origin/$MAIN_BRANCH"
           git push --force

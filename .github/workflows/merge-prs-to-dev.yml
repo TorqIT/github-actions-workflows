@@ -48,9 +48,12 @@ jobs:
           token: ${{ steps.generate_token.outputs.token }}
 
       - name: Merge PR branch into development branch
+        env:
+          DEVELOPMENT_BRANCH: ${{ inputs.DEVELOPMENT_BRANCH }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git checkout ${{ inputs.DEVELOPMENT_BRANCH }}
-          git merge origin/${{ github.event.pull_request.head.ref }} --no-edit
+          git checkout -B "$DEVELOPMENT_BRANCH" "origin/$DEVELOPMENT_BRANCH"
+          git merge "origin/$HEAD_REF" --no-edit
           git push
