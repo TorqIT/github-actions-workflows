@@ -1,4 +1,5 @@
-# Merges a Pull Request branch into the development branch whenever the PR is approved.
+# Merges a Pull Request branch into the development branch when someone with write access to the repository approves it.
+# Only the approved commit is merged. Approvals from other accounts, and PRs from forks, merge nothing.
 #
 # Use the following event trigger to ensure this workflow runs when a review is submitted:
 # on:
@@ -32,9 +33,25 @@ jobs:
   merge-pr-to-dev:
     name: Merge PR branch into ${{ inputs.DEVELOPMENT_BRANCH }} branch on approval
     runs-on: ${{ inputs.RUNNER }}
-    if: github.event.review.state == 'approved'
+    # Only branches of this repository are merged; PRs from forks get no secrets on this event anyway
+    if: github.event.review.state == 'approved' && github.event.pull_request.head.repo.full_name == github.repository
 
     steps:
+      # Anyone who can read the repository can approve a PR, so the approval alone proves nothing
+      - name: Check the reviewer has write access
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const reviewer = context.payload.review.user.login;
+            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: reviewer,
+            });
+            if (!['admin', 'write'].includes(data.permission)) {
+              core.setFailed(`${reviewer} needs write access for their approval to merge this PR (has: ${data.permission})`);
+            }
+
       - name: Generate token
         id: generate_token
         uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2
@@ -52,13 +69,14 @@ jobs:
         env:
           DEVELOPMENT_BRANCH: ${{ inputs.DEVELOPMENT_BRANCH }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REVIEWED_SHA: ${{ github.event.review.commit_id }}
           # This step has no credentials, so LFS files must stay as pointers
           GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
           git checkout -B "$DEVELOPMENT_BRANCH" "origin/$DEVELOPMENT_BRANCH"
-          git merge "origin/$HEAD_REF" --no-edit
+          git merge --no-edit -m "Merge branch '$HEAD_REF' into $DEVELOPMENT_BRANCH" "$REVIEWED_SHA"
 
       - name: Push development branch
         env:
