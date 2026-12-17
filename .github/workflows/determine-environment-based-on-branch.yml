@@ -34,17 +34,17 @@ jobs:
       - name: Determine environment based on branch
         id: branch-check
         run: |
-          if [ "${{ github.ref }}" == "refs/heads/develop" ]; then
+          if [ "$GITHUB_REF" == "refs/heads/develop" ]; then
             echo "environment=development" >> $GITHUB_OUTPUT
-          elif [ "${{ github.ref }}" == "refs/heads/staging" ]; then
+          elif [ "$GITHUB_REF" == "refs/heads/staging" ]; then
             echo "environment=staging" >> $GITHUB_OUTPUT
-          elif [ "${{ github.ref }}" == "refs/heads/uat" ]; then
+          elif [ "$GITHUB_REF" == "refs/heads/uat" ]; then
             echo "environment=UAT" >> $GITHUB_OUTPUT
-          elif [ "${{ github.ref }}" == "refs/heads/main" ]; then
+          elif [ "$GITHUB_REF" == "refs/heads/main" ]; then
             echo "environment=production" >> $GITHUB_OUTPUT
-          elif [ "${{ github.ref }}" == "refs/heads/prod" ]; then
+          elif [ "$GITHUB_REF" == "refs/heads/prod" ]; then
             echo "environment=production" >> $GITHUB_OUTPUT
-          elif [ "${{ github.ref }}" == "refs/heads/production" ]; then
+          elif [ "$GITHUB_REF" == "refs/heads/production" ]; then
             echo "environment=production" >> $GITHUB_OUTPUT
           fi
     outputs:

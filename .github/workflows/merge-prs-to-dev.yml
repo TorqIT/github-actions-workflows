@@ -46,11 +46,25 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ steps.generate_token.outputs.token }}
+          persist-credentials: false
 
       - name: Merge PR branch into development branch
+        env:
+          DEVELOPMENT_BRANCH: ${{ inputs.DEVELOPMENT_BRANCH }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # This step has no credentials, so LFS files must stay as pointers
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git checkout ${{ inputs.DEVELOPMENT_BRANCH }}
-          git merge origin/${{ github.event.pull_request.head.ref }} --no-edit
-          git push
+          git checkout -B "$DEVELOPMENT_BRANCH" "origin/$DEVELOPMENT_BRANCH"
+          git merge "origin/$HEAD_REF" --no-edit
+
+      - name: Push development branch
+        env:
+          TOKEN: ${{ steps.generate_token.outputs.token }}
+        # The empty helper stops one configured on a self-hosted runner from storing the token
+        run: |
+          git -c credential.helper= \
+            -c credential.helper='!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f' \
+            push

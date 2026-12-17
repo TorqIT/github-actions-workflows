@@ -49,11 +49,25 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ steps.generate_token.outputs.token }}
+          persist-credentials: false
 
       - name: Reset development branch to match main branch
+        env:
+          DEVELOPMENT_BRANCH: ${{ inputs.DEVELOPMENT_BRANCH }}
+          MAIN_BRANCH: ${{ inputs.MAIN_BRANCH }}
+          # This step has no credentials, so LFS files must stay as pointers
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git checkout ${{ inputs.DEVELOPMENT_BRANCH }}
-          git reset --hard origin/${{ inputs.MAIN_BRANCH }}
-          git push --force
+          git checkout -B "$DEVELOPMENT_BRANCH" "origin/$DEVELOPMENT_BRANCH"
+          git reset --hard "origin/$MAIN_BRANCH"
+
+      - name: Push development branch
+        env:
+          TOKEN: ${{ steps.generate_token.outputs.token }}
+        # The empty helper stops one configured on a self-hosted runner from storing the token
+        run: |
+          git -c credential.helper= \
+            -c credential.helper='!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f' \
+            push --force
